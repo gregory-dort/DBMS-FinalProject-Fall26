@@ -26,7 +26,10 @@ export interface Product {
 export interface ProductStock {
   productId: number;
   productName: string;
+  categoryId: number;
   categoryName: string;
+  unitPrice: number;
+  isActive: boolean;
   totalOnHand: number;
   minStockLevel: number;
   isLowStock: boolean;
