@@ -59,7 +59,8 @@ export interface ExpiringBatch {
   daysUntilExpiration: number; // negative number shown if already expired
 }
 
-export interface ProductDetails extends Product {
+/** GET /api/products/:id: the product's stock summary plus its batches and suppliers. */
+export interface ProductDetails extends ProductStock {
   batches: Batch[];
   suppliers: ProductSupplier[];
 }
@@ -72,8 +73,9 @@ export interface Supplier {
 }
 
 export interface ProductSupplier {
+  productId: number;
   supplierId: number;
-  productId:number;
+  supplierName: string;
   status: SupplierStatus;
   reorderQuantity: number;
 }
@@ -104,3 +106,31 @@ export interface ImportIssue {
   issueType: string;
   detail: string;
 }
+
+/** One page of a paged list, e.g. Page<ProductStock>. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** Query string of GET /api/products. */
+export interface ProductFilters {
+  search?: string;
+  categoryId?: number;
+  lowStock?: boolean;
+  page?: number;
+  pageSize?: number;
+}
+
+/** Body of POST /api/products. */
+export interface ProductInput {
+  name: string;
+  categoryId: number;
+  unitPrice: number;
+  minStockLevel?: number; // defaults to 0
+}
+
+/** Body of PATCH /api/products/:id: any subset of these fields. */
+export type ProductUpdate = Partial<ProductInput & { isActive: boolean }>;

@@ -1,7 +1,7 @@
-// OWNER: Greg. Reads from v_dashboard_summary, v_expiring_batches, import_issues.
-// TODO: getDashboardSummary(), listExpiringBatches(days), listImportIssues({ type })
+// OWNER: Greg. Reads from v_dashboard_summary, v_expiring_batches, v_product_stock, import_issues.
 import type { RowDataPacket } from "mysql2";
 import { pool } from "../db/pool.ts";
+import { PRODUCT_STOCK_COLUMNS, toProductStock } from "./products.repo.ts";
 import type { DashboardSummary, ExpiringBatch, ImportIssue, ProductStock } from "../types/api.ts";
 
 export async function getDashboardSummary(): Promise<DashboardSummary> {
@@ -35,32 +35,18 @@ export async function listExpiringBatches(days: number): Promise<ExpiringBatch[]
     return rows as ExpiringBatch[];
 }
 
+// Column list and 0/1 → boolean conversion are shared with products.repo.ts
 export async function listLowStock(): Promise<ProductStock[]> {
     const [rows] = await pool.query<RowDataPacket[]>(
-        `SELECT
-            product_id AS productId,
-            product_name AS productName,
-            category_id AS categoryId,
-            category_name AS categoryName,
-            unit_price AS unitPrice,
-            is_active AS isActive,
-            total_on_hand AS totalOnHand,
-            min_stock_level AS minStockLevel,
-            is_low_stock AS isLowStock,
-            next_expiration_date AS nextExpirationDate
+        `SELECT ${PRODUCT_STOCK_COLUMNS}
          FROM v_product_stock
          WHERE is_low_stock = TRUE AND is_active = TRUE
          ORDER BY total_on_hand, product_name`,
     );
-    return rows.map((row) => ({
-        ...row,
-        //converts isActive & isLowStock to boolean values
-        isActive: !!row.isActive,
-        isLowStock: !!row.isLowStock,
-    })) as ProductStock[];
+    return rows.map(toProductStock);
 }
 
-// initial clean of csv data quality issues. This changes the data to fit the current date period we are in since data was sourced in 2024-2025.
+// Data-quality problems flagged in the CSV during import (see db/import/03_flag_issues.sql)
 export async function listImportIssues({ type }: { type?: string } = {}): Promise<ImportIssue[]> {
     let sql = `
         SELECT issue_id AS issueId, batch_id AS batchId, issue_type AS issueType, detail
