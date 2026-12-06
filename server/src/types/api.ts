@@ -134,3 +134,43 @@ export interface ProductInput {
 
 /** Body of PATCH /api/products/:id: any subset of these fields. */
 export type ProductUpdate = Partial<ProductInput & { isActive: boolean }>;
+
+/** GET /api/suppliers: one row per supplier, with how many products it supplies. */
+export interface SupplierSummary extends Supplier {
+  productCount: number;
+}
+
+/** One product a supplier supplies (product_suppliers joined to products). */
+export interface SupplierProduct {
+  productId: number;
+  productName: string;
+  status: SupplierStatus;
+  reorderQuantity: number;
+}
+
+/** GET /api/suppliers/:id */
+export interface SupplierDetails extends Supplier {
+  products: SupplierProduct[];
+}
+
+/** Body of POST /api/suppliers and PATCH /api/suppliers/:id. */
+export interface SupplierInput {
+  name: string;
+}
+
+/** GET /api/transactions: one audit-log row, joined to its batch, product and user. */
+export interface TransactionLogEntry extends Transaction {
+  productId: number;
+  productName: string;
+  lotNumber: string;
+  username: string;
+  userFullName: string;
+}
+
+/** Query string of GET /api/transactions. */
+export interface TransactionFilters {
+  productId?: number;
+  type?: TransactionType;
+  page?: number;
+  pageSize?: number;
+}
