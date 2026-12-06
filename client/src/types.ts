@@ -22,7 +22,7 @@ export interface Product {
   unitPrice: number;
 }
 export interface Batch {
-  bathId: number;
+  batchId: number;
   productId: number;
   quantity: number;
 }
@@ -37,6 +37,21 @@ export interface Supplier {
   name: string;
   email: string;
   phone: string;
+}
+
+export interface Transaction {
+  transactionId: number;
+}
+
+export interface DashboardSummary {
+  totalProducts: number;
+  totalCategories: number;
+  totalSuppliers: number;
+}
+
+export interface ImportIssue {
+  issueId: number;
+  description: string;
 }
 
 // TODO (Greg): Product, Batch, Supplier, Transaction, DashboardSummary, ImportIssue
