@@ -59,7 +59,8 @@ export interface ExpiringBatch {
   daysUntilExpiration: number; // negative number shown if already expired
 }
 
-export interface ProductDetails extends Product {
+/** GET /api/products/:id: the product's stock summary plus its batches and suppliers. */
+export interface ProductDetails extends ProductStock {
   batches: Batch[];
   suppliers: ProductSupplier[];
 }
@@ -72,8 +73,9 @@ export interface Supplier {
 }
 
 export interface ProductSupplier {
+  productId: number;
   supplierId: number;
-  productId:number;
+  supplierName: string;
   status: SupplierStatus;
   reorderQuantity: number;
 }
@@ -103,4 +105,72 @@ export interface ImportIssue {
   batchId: number | null;
   issueType: string;
   detail: string;
+}
+
+/** One page of a paged list, e.g. Page<ProductStock>. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** Query string of GET /api/products. */
+export interface ProductFilters {
+  search?: string;
+  categoryId?: number;
+  lowStock?: boolean;
+  page?: number;
+  pageSize?: number;
+}
+
+/** Body of POST /api/products. */
+export interface ProductInput {
+  name: string;
+  categoryId: number;
+  unitPrice: number;
+  minStockLevel?: number; // defaults to 0
+}
+
+/** Body of PATCH /api/products/:id: any subset of these fields. */
+export type ProductUpdate = Partial<ProductInput & { isActive: boolean }>;
+
+/** GET /api/suppliers: one row per supplier, with how many products it supplies. */
+export interface SupplierSummary extends Supplier {
+  productCount: number;
+}
+
+/** One product a supplier supplies (product_suppliers joined to products). */
+export interface SupplierProduct {
+  productId: number;
+  productName: string;
+  status: SupplierStatus;
+  reorderQuantity: number;
+}
+
+/** GET /api/suppliers/:id */
+export interface SupplierDetails extends Supplier {
+  products: SupplierProduct[];
+}
+
+/** Body of POST /api/suppliers and PATCH /api/suppliers/:id. */
+export interface SupplierInput {
+  name: string;
+}
+
+/** GET /api/transactions: one audit-log row, joined to its batch, product and user. */
+export interface TransactionLogEntry extends Transaction {
+  productId: number;
+  productName: string;
+  lotNumber: string;
+  username: string;
+  userFullName: string;
+}
+
+/** Query string of GET /api/transactions. */
+export interface TransactionFilters {
+  productId?: number;
+  type?: TransactionType;
+  page?: number;
+  pageSize?: number;
 }
