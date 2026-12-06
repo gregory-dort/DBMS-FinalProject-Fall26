@@ -14,4 +14,29 @@ export interface Category {
   name: string;
 }
 
+export interface Product {
+  productId: number;
+  name: string;
+  categoryId: number;
+  description: string;
+  unitPrice: number;
+}
+export interface Batch {
+  bathId: number;
+  productId: number;
+  quantity: number;
+}
+
+
+export interface ProductDetails extends Product {
+  batches: Batch[];
+}
+
+export interface Supplier {
+  supplierId: number;
+  name: string;
+  email: string;
+  phone: string;
+}
+
 // TODO (Greg): Product, Batch, Supplier, Transaction, DashboardSummary, ImportIssue
