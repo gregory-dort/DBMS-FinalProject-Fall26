@@ -7,7 +7,10 @@ CREATE OR REPLACE VIEW v_product_stock AS
 SELECT
     p.product_id,
     p.name AS product_name,
+    p.category_id,
     c.name AS category_name,
+    p.unit_price,
+    p.is_active,
     COALESCE(SUM(b.quantity_on_hand), 0) AS total_on_hand,
     p.min_stock_level,
 
@@ -36,9 +39,12 @@ LEFT JOIN inventory_batches b
 GROUP BY
     p.product_id,
     p.name,
+    p.category_id,
     c.name,
+    p.unit_price,
+    p.is_active,
     p.min_stock_level;
-    
+
 -- 2. Expiring Batches View
 CREATE OR REPLACE VIEW v_expiring_batches AS
 SELECT
