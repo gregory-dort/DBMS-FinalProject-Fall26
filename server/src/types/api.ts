@@ -53,6 +53,7 @@ export interface Batch {
 export interface ExpiringBatch {
   batchId: number;
   productId: number;
+  productName: string;
   lotNumber: string;
   quantityOnHand: number;
   expirationDate: string;

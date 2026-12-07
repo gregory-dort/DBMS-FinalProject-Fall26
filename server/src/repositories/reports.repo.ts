@@ -18,18 +18,21 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
 }
 
 // parameterized query utilized here to prevent SQL injection attacks. Since 'days' parameter needs to be utilized to filter expiring batches
+// Joined to products for the name (the view only has product_id); the e./p. prefixes avoid an ambiguous product_id.
 export async function listExpiringBatches(days: number): Promise<ExpiringBatch[]> {
     const [rows] = await pool.query<RowDataPacket[]>(
         `SELECT
-            batch_id AS batchId,
-            product_id AS productId,
-            lot_number AS lotNumber,
-            quantity_on_hand AS quantityOnHand,
-            expiration_date AS expirationDate,
-            days_until_expiration AS daysUntilExpiration
-         FROM v_expiring_batches
-         WHERE days_until_expiration <= ?
-         ORDER BY days_until_expiration , batch_id`,
+            e.batch_id AS batchId,
+            e.product_id AS productId,
+            p.name AS productName,
+            e.lot_number AS lotNumber,
+            e.quantity_on_hand AS quantityOnHand,
+            e.expiration_date AS expirationDate,
+            e.days_until_expiration AS daysUntilExpiration
+         FROM v_expiring_batches e
+         JOIN products p ON p.product_id = e.product_id
+         WHERE e.days_until_expiration <= ?
+         ORDER BY e.days_until_expiration, e.batch_id`,
          [days],
     );
     return rows as ExpiringBatch[];
