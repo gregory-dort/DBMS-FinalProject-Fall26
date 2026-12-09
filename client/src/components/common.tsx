@@ -31,13 +31,13 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "rounded-xl border bg-white p-5 shadow-xs",
+        "min-w-0 rounded-xl border bg-white p-5 shadow-xs",
         tone === "warning" && "border-amber-200 bg-amber-50/60",
         tone === "danger" && "border-red-200 bg-red-50/60",
       )}
     >
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
+      <p className="mt-2 text-2xl font-semibold leading-tight tabular-nums break-words 2xl:text-3xl">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );

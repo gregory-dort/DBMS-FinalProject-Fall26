@@ -33,7 +33,7 @@ export function AppLayout() {
         </nav>
       </aside>
       <div className="flex flex-1 flex-col">
-        <header className="flex justify-end border-b bg-white px-6 py-3">
+        <header className="flex justify-end border-b border-[#a9bb98] bg-[#c5d3b6] px-6 py-3">
           <UserPicker />
         </header>
         <main className="flex-1 p-6">

@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle } from "../components/ui/card";
 import { Table, TableMessage, TBody, TD, TH, THead, TR } from "../components/ui/table";
 import { useCurrentUser } from "../context/CurrentUserContext";
 import { useApi } from "../hooks/useApi";
-import { formatDate, formatInt, formatMoney } from "../lib/format";
+import { formatDate, formatInt, formatWholeMoney } from "../lib/format";
 
 export function DashboardPage() {
   const { user } = useCurrentUser();
@@ -66,14 +66,14 @@ export function DashboardPage() {
           hint="Batches to dispose"
           tone={s && s.expiredWithStock > 0 ? "danger" : "default"}
         />
-        <StatCard label="Inventory value" value={s ? formatMoney(s.inventoryValue) : "…"} hint="On hand × unit cost" />
+        <StatCard label="Inventory value" value={s ? formatWholeMoney(s.inventoryValue) : "…"} hint="On hand × unit cost" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader>
+          <CardHeader className="rounded-t-xl border-[#d9c4a5] bg-[#ecdcc6]">
             <CardTitle>Expiring in the next 7 days</CardTitle>
-            <Link to="/inventory?status=expiring" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link to="/inventory?status=expiring" className="text-sm text-neutral-700 hover:text-neutral-950">
               View all →
             </Link>
           </CardHeader>
@@ -113,9 +113,9 @@ export function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader>
+          <CardHeader className="rounded-t-xl border-[#d9c4a5] bg-[#ecdcc6]">
             <CardTitle>Low stock</CardTitle>
-            <Link to="/products?lowStock=true" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link to="/products?lowStock=true" className="text-sm text-neutral-700 hover:text-neutral-950">
               View all →
             </Link>
           </CardHeader>

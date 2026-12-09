@@ -10,7 +10,7 @@ export function UserPicker() {
   return (
     <div className="flex items-center gap-3">
       {user && <Badge variant={user.role === "CLERK" ? "info" : user.role === "MANAGER" ? "warning" : "success"}>{user.role}</Badge>}
-      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+      <label className="flex items-center gap-2 text-sm text-neutral-700">
         Acting as
         <select
           className="h-9 rounded-md border bg-white px-2 text-sm text-foreground shadow-xs"

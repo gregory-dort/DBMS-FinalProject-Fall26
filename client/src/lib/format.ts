@@ -4,6 +4,8 @@ const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD
 const integer = new Intl.NumberFormat("en-US");
 
 export const formatMoney = (n: number) => money.format(n);
+const wholeMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+export const formatWholeMoney = (n: number) => wholeMoney.format(n);
 export const formatInt = (n: number) => integer.format(n);
 
 /** "2026-12-09" → "Dec 9, 2026". Parsed as a local date so it never shifts a day. */
