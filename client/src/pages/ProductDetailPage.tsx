@@ -99,7 +99,7 @@ export function ProductDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle>Batches</CardTitle>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <label className="flex items-center gap-2 text-sm text-neutral-700">
             <input type="checkbox" checked={showEmpty} onChange={(e) => setShowEmpty(e.target.checked)} />
             Show empty batches ({p.batches.length - p.batches.filter((b) => b.quantityOnHand > 0).length})
           </label>
@@ -186,7 +186,7 @@ export function ProductDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle>Recent transactions</CardTitle>
-            <Link to={`/transactions?productId=${p.productId}`} className="text-sm text-muted-foreground hover:text-foreground">
+            <Link to={`/transactions?productId=${p.productId}`} className="text-sm text-neutral-700 hover:text-neutral-950">
               Full history →
             </Link>
           </CardHeader>

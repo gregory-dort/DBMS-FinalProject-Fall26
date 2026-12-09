@@ -6,17 +6,19 @@
  */
 import { useState, type FormEvent } from "react";
 import { adjustStock, disposeExpired, receiveStock, sellProduct } from "@/api/inventory";
-import { getAllProducts } from "@/api/products";
+import { getAllProducts, getProduct } from "@/api/products";
 import { getSuppliers } from "@/api/suppliers";
 import { ANY_ROLE, MANAGER_ROLES, useCurrentUser } from "@/context/CurrentUserContext";
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
-import { formatInt, todayIso } from "@/lib/format";
-import type { ProductSupplier } from "@/types";
+import { daysUntil, formatInt, todayIso } from "@/lib/format";
+import type { Batch, ProductStock, ProductSupplier } from "@/types";
 import { ErrorNotice } from "../common";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "../ui/dialog";
-import { Field, Input, Select } from "../ui/input";
+import { Field, Input, Label, Select } from "../ui/input";
+import { QuantityStepper } from "../ui/quantity-stepper";
+import { ProductCombobox } from "./ProductCombobox";
 
 type Size = "default" | "sm";
 interface ProductRef {
@@ -24,31 +26,42 @@ interface ProductRef {
   productName: string;
 }
 
-/** A product <select> that loads every product; hidden when the product is fixed. */
-function ProductPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** A searchable product picker that loads every product; hidden when the product is fixed. */
+function ProductPicker({
+  value,
+  onChange,
+  disabledReason,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  disabledReason?: (p: ProductStock) => string | null;
+}) {
   const { data: products, error } = useApi(getAllProducts);
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   return (
     <Field label="Product">
-      <Select required value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{products ? "Choose a product…" : "Loading…"}</option>
-        {products?.map((p) => (
-          <option key={p.productId} value={p.productId} disabled={!p.isActive}>
-            {p.productName} ({formatInt(p.totalOnHand)} on hand){p.isActive ? "" : " — inactive"}
-          </option>
-        ))}
-      </Select>
+      <ProductCombobox products={products} value={value} onChange={onChange} disabledReason={disabledReason} />
     </Field>
   );
 }
 
-function FormButtons({ pending, label, onCancel }: { pending: boolean; label: string; onCancel: () => void }) {
+function FormButtons({
+  pending,
+  label,
+  onCancel,
+  disabled,
+}: {
+  pending: boolean;
+  label: string;
+  onCancel: () => void;
+  disabled?: boolean;
+}) {
   return (
     <div className="flex justify-end gap-2 pt-2">
       <Button type="button" variant="outline" onClick={onCancel}>
         Cancel
       </Button>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending || disabled}>
         {pending ? "Saving…" : label}
       </Button>
     </div>
@@ -58,6 +71,68 @@ function FormButtons({ pending, label, onCancel }: { pending: boolean; label: st
 // ---------------------------------------------------------------------------
 // Sell (FEFO)
 // ---------------------------------------------------------------------------
+
+/** Units that can be sold today: stock in batches that have not expired. */
+function sellableUnits(batches: Batch[]) {
+  return batches.filter((b) => b.quantityOnHand > 0 && daysUntil(b.expirationDate) >= 0).reduce((sum, b) => sum + b.quantityOnHand, 0);
+}
+
+const notSellable = (p: ProductStock) => (!p.isActive ? "Inactive" : p.totalOnHand === 0 ? "Out of stock" : null);
+
+/** Mounted only while the dialog is open, so it loads fresh stock each time. */
+function SellForm({ product, onCancel, onSold }: { product?: ProductRef; onCancel: () => void; onSold: (message: string) => void }) {
+  const [productId, setProductId] = useState(product ? String(product.productId) : "");
+  const [quantity, setQuantity] = useState("1");
+  const sell = useAction(sellProduct);
+
+  const id = Number(productId) || 0;
+  const details = useApi(() => (id ? getProduct(id) : Promise.resolve(null)), [id]);
+  const current = details.data?.productId === id ? details.data : null;
+  const sellable = current ? sellableUnits(current.batches) : null;
+  const qty = Number(quantity);
+  const qtyOk = Number.isInteger(qty) && qty >= 1 && (sellable === null || qty <= sellable);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!id || !qtyOk) return;
+    const result = await sell.run({ productId: id, quantity: qty });
+    if (result) {
+      onSold(
+        `Sold ${formatInt(result.quantitySold)} unit(s)${current ? ` of ${current.productName}` : ""} from ${result.batchesUsed} batch(es), soonest-expiring first.`,
+      );
+    }
+  }
+
+  let hint: { text: string; error?: boolean } | null = null;
+  if (id && sellable === null && !details.error) hint = { text: "Checking stock…" };
+  else if (sellable === 0) hint = { text: "Nothing to sell: every batch is empty or expired.", error: true };
+  else if (sellable !== null && qty > sellable) hint = { text: `Only ${formatInt(sellable)} sellable.`, error: true };
+  else if (sellable !== null && qtyOk) hint = { text: `${formatInt(sellable)} sellable · ${formatInt(sellable - qty)} left after this sale` };
+
+  return (
+    <form onSubmit={submit} className="grid gap-4">
+      {!product && (
+        <ProductPicker value={productId} onChange={(v) => (setProductId(v), setQuantity("1"))} disabledReason={notSellable} />
+      )}
+      <div className="grid gap-1.5">
+        <Label htmlFor="sell-quantity">Quantity</Label>
+        <QuantityStepper
+          id="sell-quantity"
+          value={quantity}
+          onChange={setQuantity}
+          max={sellable ?? undefined}
+          disabled={!id || sellable === 0}
+          invalid={hint?.error}
+        />
+        {hint && <p className={hint.error ? "text-xs text-red-600" : "text-xs text-muted-foreground"}>{hint.text}</p>}
+      </div>
+      <ErrorNotice>{details.error}</ErrorNotice>
+      <ErrorNotice>{sell.error}</ErrorNotice>
+      <FormButtons pending={sell.pending} label="Sell" onCancel={onCancel} disabled={!id || !qtyOk} />
+    </form>
+  );
+}
+
 export function SellButton({
   product,
   onDone,
@@ -69,27 +144,11 @@ export function SellButton({
 }) {
   const { hasRole } = useCurrentUser();
   const [open, setOpen] = useState(false);
-  const [productId, setProductId] = useState("");
-  const [quantity, setQuantity] = useState("1");
-  const sell = useAction(sellProduct);
 
   if (!hasRole(...ANY_ROLE)) return null;
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const id = product?.productId ?? Number(productId);
-    const result = await sell.run({ productId: id, quantity: Number(quantity) });
-    if (result) {
-      setOpen(false);
-      setQuantity("1");
-      onDone(
-        `Sold ${formatInt(result.quantitySold)} unit(s)${product ? ` of ${product.productName}` : ""} from ${result.batchesUsed} batch(es), soonest-expiring first.`,
-      );
-    }
-  }
-
   return (
-    <Dialog open={open} onOpenChange={(o) => (setOpen(o), sell.setError(null))}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size={size}>Record sale</Button>
       </DialogTrigger>
@@ -97,14 +156,7 @@ export function SellButton({
         title={product ? `Sell ${product.productName}` : "Record a sale"}
         description="Stock is taken first-expired-first-out. Expired batches are never sold."
       >
-        <form onSubmit={submit} className="grid gap-4">
-          {!product && <ProductPicker value={productId} onChange={setProductId} />}
-          <Field label="Quantity">
-            <Input type="number" min={1} step={1} required value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-          </Field>
-          <ErrorNotice>{sell.error}</ErrorNotice>
-          <FormButtons pending={sell.pending} label="Sell" onCancel={() => setOpen(false)} />
-        </form>
+        <SellForm product={product} onCancel={() => setOpen(false)} onSold={(message) => (setOpen(false), onDone(message))} />
       </DialogContent>
     </Dialog>
   );
@@ -226,7 +278,7 @@ export function ReceiveButton({
             <Input maxLength={100} value={form.warehouseLocation} onChange={set("warehouseLocation")} placeholder="e.g. Aisle 4, Cooler B" />
           </Field>
           <ErrorNotice>{receive.error}</ErrorNotice>
-          <FormButtons pending={receive.pending} label="Receive" onCancel={() => setOpen(false)} />
+          <FormButtons pending={receive.pending} label="Receive" onCancel={() => setOpen(false)} disabled={!product && !form.productId} />
         </form>
       </DialogContent>
     </Dialog>

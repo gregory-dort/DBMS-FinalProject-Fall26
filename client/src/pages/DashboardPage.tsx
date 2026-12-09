@@ -71,7 +71,7 @@ export function DashboardPage() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader className="rounded-t-xl border-[#d9c4a5] bg-[#ecdcc6]">
+          <CardHeader>
             <CardTitle>Expiring in the next 7 days</CardTitle>
             <Link to="/inventory?status=expiring" className="text-sm text-neutral-700 hover:text-neutral-950">
               View all →
@@ -113,7 +113,7 @@ export function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader className="rounded-t-xl border-[#d9c4a5] bg-[#ecdcc6]">
+          <CardHeader>
             <CardTitle>Low stock</CardTitle>
             <Link to="/products?lowStock=true" className="text-sm text-neutral-700 hover:text-neutral-950">
               View all →

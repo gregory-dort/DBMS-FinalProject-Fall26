@@ -6,7 +6,7 @@ export function Card({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 export function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex items-center justify-between gap-4 border-b px-5 py-3", className)} {...props} />;
+  return <div className={cn("flex items-center justify-between gap-4 rounded-t-xl border-b border-[#d9c4a5] bg-[#ecdcc6] px-5 py-3", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.ComponentProps<"h3">) {
