@@ -51,6 +51,7 @@ export interface Batch {
 export interface ExpiringBatch {
   batchId: number;
   productId: number;
+  productName: string;
   lotNumber: string;
   quantityOnHand: number;
   expirationDate: string;
@@ -103,6 +104,9 @@ export interface ImportIssue {
   batchId: number | null;
   issueType: string;
   detail: string;
+  productId: number | null;
+  productName: string | null;
+  lotNumber: string | null;
 }
 
 /** One page of a paged list, e.g. Page<ProductStock>. */
@@ -169,6 +173,64 @@ export interface TransactionLogEntry extends Transaction {
 export interface TransactionFilters {
   productId?: number;
   type?: TransactionType;
+  page?: number;
+  pageSize?: number;
+}
+/** Body of POST /api/inventory/receive. expirationDate is "YYYY-MM-DD". */
+export interface ReceiveStockInput {
+  productId: number;
+  supplierId: number;
+  lotNumber: string;
+  quantity: number;
+  unitCost: number;
+  expirationDate: string;
+  warehouseLocation?: string | null;
+}
+
+/** Body of POST /api/inventory/sell. Stock is taken first-expired-first-out. */
+export interface SellInput {
+  productId: number;
+  quantity: number;
+}
+
+/** Body of POST /api/inventory/adjust. quantityChange may be negative; note is required. */
+export interface AdjustInput {
+  batchId: number;
+  quantityChange: number;
+  note: string;
+}
+
+export interface ReceiveResult {
+  batchId: number;
+}
+export interface SellResult {
+  quantitySold: number;
+  batchesUsed: number;
+}
+export interface AdjustResult {
+  batchId: number;
+  quantityOnHand: number;
+}
+export interface DisposeResult {
+  batchesDisposed: number;
+  unitsDisposed: number;
+}
+
+/** GET /api/inventory/batches: one batch joined to its product and supplier. */
+export interface BatchListEntry extends Batch {
+  productName: string;
+  supplierName: string;
+  daysUntilExpiration: number;
+}
+
+export type BatchStatus = "all" | "in-stock" | "expiring" | "expired";
+
+/** Query string of GET /api/inventory/batches. */
+export interface BatchFilters {
+  search?: string;
+  supplierId?: number;
+  status?: BatchStatus;
+  days?: number; // window for status=expiring, default 7
   page?: number;
   pageSize?: number;
 }

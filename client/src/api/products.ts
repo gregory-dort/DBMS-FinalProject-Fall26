@@ -16,3 +16,13 @@ export const createProduct = (input: ProductInput) =>
 /** MANAGER/ADMIN only. Send only the fields that changed. */
 export const updateProduct = (productId: number, changes: ProductUpdate) =>
   http.patch<ProductDetails>(`/products/${productId}`, changes).then((r) => r.data);
+
+/** Every product (all pages), sorted by name. For pickers in forms. */
+export async function getAllProducts() {
+  const pageSize = 100;
+  const first = await getProducts({ page: 1, pageSize });
+  const rest = await Promise.all(
+    Array.from({ length: Math.ceil(first.total / pageSize) - 1 }, (_, i) => getProducts({ page: i + 2, pageSize })),
+  );
+  return [first, ...rest].flatMap((p) => p.items);
+}

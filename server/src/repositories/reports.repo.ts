@@ -21,15 +21,17 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
 export async function listExpiringBatches(days: number): Promise<ExpiringBatch[]> {
     const [rows] = await pool.query<RowDataPacket[]>(
         `SELECT
-            batch_id AS batchId,
-            product_id AS productId,
-            lot_number AS lotNumber,
-            quantity_on_hand AS quantityOnHand,
-            expiration_date AS expirationDate,
-            days_until_expiration AS daysUntilExpiration
-         FROM v_expiring_batches
-         WHERE days_until_expiration <= ?
-         ORDER BY days_until_expiration , batch_id`,
+            e.batch_id AS batchId,
+            e.product_id AS productId,
+            p.name AS productName,
+            e.lot_number AS lotNumber,
+            e.quantity_on_hand AS quantityOnHand,
+            e.expiration_date AS expirationDate,
+            e.days_until_expiration AS daysUntilExpiration
+         FROM v_expiring_batches e
+         JOIN products p ON p.product_id = e.product_id
+         WHERE e.days_until_expiration <= ?
+         ORDER BY e.days_until_expiration, e.batch_id`,
          [days],
     );
     return rows as ExpiringBatch[];
@@ -49,16 +51,19 @@ export async function listLowStock(): Promise<ProductStock[]> {
 // Data-quality problems flagged in the CSV during import (see db/import/03_flag_issues.sql)
 export async function listImportIssues({ type }: { type?: string } = {}): Promise<ImportIssue[]> {
     let sql = `
-        SELECT issue_id AS issueId, batch_id AS batchId, issue_type AS issueType, detail
-        FROM import_issues`;
+        SELECT i.issue_id AS issueId, i.batch_id AS batchId, i.issue_type AS issueType, i.detail,
+               b.product_id AS productId, p.name AS productName, b.lot_number AS lotNumber
+        FROM import_issues i
+        LEFT JOIN inventory_batches b ON b.batch_id = i.batch_id
+        LEFT JOIN products p ON p.product_id = b.product_id`;
     const params: unknown[] = [];
 
     if (type) {
-        sql += ` WHERE issue_type = ?`;
+        sql += ` WHERE i.issue_type = ?`;
         params.push(type);
     }
 
-    sql += ` ORDER BY issue_id`;
+    sql += ` ORDER BY i.issue_id`;
     const [rows] = await pool.query<RowDataPacket[]>(sql, params);
     return rows as ImportIssue[];
 }
